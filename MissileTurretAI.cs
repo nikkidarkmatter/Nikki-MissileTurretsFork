@@ -1,13 +1,9 @@
-﻿using System;
-using GameNetcodeStuff;
+﻿using GameNetcodeStuff;
 using JetBrains.Annotations;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.Assertions;
-using UnityEngine.Serialization;
 
 namespace MissileTurret;
-
 
 public class MissileTurretAI : NetworkBehaviour
 {
@@ -15,7 +11,7 @@ public class MissileTurretAI : NetworkBehaviour
     public Transform rail;
     public GameObject missile;
     public GameObject laser;
-    
+
     public static float RotationRange;
     public static float RotationSpeed;
     private float _currentRotationSpeed;
@@ -33,7 +29,7 @@ public class MissileTurretAI : NetworkBehaviour
 
     [CanBeNull] private PlayerControllerB _targetPlayer;
     private RaycastHit _lastHit;
-    
+
     private float _currentReloadTime;
     public static float ReloadTimeSeconds;
 
@@ -44,8 +40,8 @@ public class MissileTurretAI : NetworkBehaviour
     public AudioSource disableAudio;
     public AudioSource enableAudio;
 
-    private float _currentDisableTime = 0f;
-    public static float DisableTimeSeconds = 8f;
+    private float _currentDisableTime = 0.0f;
+    public static float DisableTimeSeconds = 8.0f;
 
     private void Awake()
     {
@@ -54,19 +50,19 @@ public class MissileTurretAI : NetworkBehaviour
         _currentRotationSpeed = RotationSpeed;
         _currentDisableTime = DisableTimeSeconds;
 
-        TerminalAccessibleObject tao = GetComponent<TerminalAccessibleObject>();
-        tao.terminalCodeEvent.AddListener(this, typeof(MissileTurretAI).GetMethod(nameof(DisableTurret)));
+        if (TryGetComponent(out TerminalAccessibleObject tao))
+        {
+            tao.terminalCodeEvent.AddListener(DisableTurret);
+        }
 
         laser.SetActive(false);
         ToggleLaserClientRpc(false);
-        
     }
 
     private void Update()
     {
-        MissileTurretState? stateToChangeTo = null; // nullable is dumb here but i dont feel like changing it
-        
-        
+        MissileTurretState stateToChangeTo = _state;
+
         // if (_targetPlayer is null && _state != MissileTurretState.DISABLED)
         // {
         //     stateToChangeTo = MissileTurretState.SEARCHING;
@@ -99,30 +95,30 @@ public class MissileTurretAI : NetworkBehaviour
                     _targetPlayer = null;
                     stateToChangeTo = MissileTurretState.SEARCHING;
                 }
-                
-                if (base.IsServer)
+
+                if (IsServer)
                 {
                     rod.Rotate(Vector3.forward, _currentRotationSpeed * Time.deltaTime);
-                    
+
                     float yaw = rod.localEulerAngles.z;
 
                     if ((yaw > RotationRange && yaw <= 180 && _currentRotationSpeed > 0) ||
                         (yaw < 360 - RotationRange && yaw > 180 && _currentRotationSpeed < 0))
                         _currentRotationSpeed = -_currentRotationSpeed;
-                    
+
                     SetYawClientRpc(yaw);
                 }
-                
+
                 break;
-            
+
             case MissileTurretState.CHARGING:
 
                 if (_lastState != MissileTurretState.CHARGING)
                 {
                     acquireTargetAudio.Play();
-                    if (base.IsServer)
+                    if (IsServer)
                         ToggleLaserClientRpc(true);
-                    
+
                 }
 
                 if (_currentChargeTime <= 0)
@@ -136,19 +132,19 @@ public class MissileTurretAI : NetworkBehaviour
                         stateToChangeTo = MissileTurretState.SEARCHING;
                     }
                     else stateToChangeTo = MissileTurretState.FIRING;
-                    
-                    if (base.IsServer)
+
+                    if (IsServer)
                         ToggleLaserClientRpc(false);
-                    
+
                 }
                 else
                     _currentChargeTime -= Time.deltaTime;
 
                 break;
-            
+
             case MissileTurretState.FIRING:
 
-                if (_targetPlayer is null)
+                if (_targetPlayer == null)
                 {
                     stateToChangeTo = MissileTurretState.SEARCHING;
                     break;
@@ -156,23 +152,23 @@ public class MissileTurretAI : NetworkBehaviour
 
                 if (_lastState != MissileTurretState.FIRING)
                 {
-                    if (base.IsServer)
+                    if (IsServer)
                     {
                         MissileAI ai = Instantiate(Plugin.MissilePrefab, rod.position + (Vector3.up), Quaternion.LookRotation(rod.up) * Quaternion.Euler(2f, 0f, 0f)).GetComponent<MissileAI>();
                         ai.player = _targetPlayer.transform;
-                        ai.GetComponent<NetworkObject>().Spawn(true); 
+                        ai.GetComponent<NetworkObject>().Spawn(true);
                         // fo sho fo real
-                        
+
                         ToggleMissileClientRpc(false);
                     }
-                    
+
                 }
-                
-                if (_currentReloadTime <= 0)
+
+                if (_currentReloadTime <= 0.0f)
                 {
-                    if (base.IsServer)
+                    if (IsServer)
                         ToggleMissileClientRpc(true);
-                    
+
                     _currentReloadTime = ReloadTimeSeconds;
                     stateToChangeTo = MissileTurretState.SEARCHING;
                 }
@@ -180,17 +176,17 @@ public class MissileTurretAI : NetworkBehaviour
                     _currentReloadTime -= Time.deltaTime;
 
                 break;
-            
+
             case MissileTurretState.DISABLED:
 
                 if (_lastState != MissileTurretState.DISABLED)
                 {
                     disableAudio.Play();
 
-                    if (base.IsServer)
+                    if (IsServer)
                     {
                         Vector3 angles = rail.localEulerAngles;
-                        angles.x = -30;
+                        angles.x = -30.0f;
                         rail.localEulerAngles = angles;
 
                         Vector3 pos = rail.localPosition;
@@ -199,7 +195,7 @@ public class MissileTurretAI : NetworkBehaviour
 
                         SetRailClientRpc(angles, pos);
                     }
-                    
+
                 }
 
                 if (_currentDisableTime <= 0)
@@ -207,16 +203,16 @@ public class MissileTurretAI : NetworkBehaviour
                     _currentDisableTime = DisableTimeSeconds;
                     enableAudio.Play();
 
-                    if (base.IsServer)
+                    if (IsServer)
                     {
                         Vector3 angles = rail.localEulerAngles;
-                        angles.x = 0;
+                        angles.x = 0.0f;
                         rail.localEulerAngles = angles;
-                        
+
                         Vector3 pos = rail.localPosition;
-                        pos.y = 0;
+                        pos.y = 0.0f;
                         rail.localPosition = pos;
-                        
+
                         SetRailClientRpc(angles, pos);
                     }
 
@@ -224,26 +220,24 @@ public class MissileTurretAI : NetworkBehaviour
                 }
                 else
                     _currentDisableTime -= Time.deltaTime;
-                
 
                 break;
-
+            default:
+                break;
         }
-        
+
         _lastState = _state;
 
-        if (stateToChangeTo != null && stateToChangeTo != _state &&
-            base.IsServer)
+        if (stateToChangeTo != _state && IsServer)
         {
-            _state = stateToChangeTo.Value;
+            _state = stateToChangeTo;
             SetStateClientRpc(_state, _lastState);
         }
-
     }
 
     public void DisableTurret(PlayerControllerB pc)
     {
-        if (pc is null)
+        if (pc == null)
             return;
 
         _lastState = _state;
@@ -265,7 +259,7 @@ public class MissileTurretAI : NetworkBehaviour
         angles.z = yaw;
         rod.localEulerAngles = angles;
     }
-    
+
     [ClientRpc]
     private void SetRailClientRpc(Vector3 localEulers, Vector3 localPos)
     {
@@ -284,6 +278,4 @@ public class MissileTurretAI : NetworkBehaviour
     {
         laser.SetActive(active); // it was necessary, I checked
     }
-    
 }
-

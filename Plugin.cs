@@ -1,18 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
+﻿using System.IO;
 using System.Linq;
 using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
-using JetBrains.Annotations;
 using LethalLib.Modules;
-using Unity.Netcode;
 using UnityEngine;
 using NetworkPrefabs = LethalLib.Modules.NetworkPrefabs;
-using Object = UnityEngine.Object;
 
 namespace MissileTurret
 {
@@ -48,7 +43,7 @@ namespace MissileTurret
             string modPath = Path.GetDirectoryName(Info.Location);
             AssetBundle bundle = AssetBundle.LoadFromFile(Path.Combine(modPath, "missileturretassetbundle"));
 
-            if (bundle is null)
+            if (bundle == null)
             {
                 Logger.LogError("Failed to load assets");
                 return;
