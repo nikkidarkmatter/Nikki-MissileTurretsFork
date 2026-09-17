@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace MissileTurret;
 
-public class MissileTurretAI : NetworkBehaviour
+public class MissileTurretAI : NetworkBehaviour, IIndoorMapHazard
 {
     public Transform rod;
     public Transform rail;
@@ -42,6 +42,21 @@ public class MissileTurretAI : NetworkBehaviour
 
     private float _currentDisableTime = 0.0f;
     public static float DisableTimeSeconds = 8.0f;
+
+    public bool IsActivated()
+    {
+        return _state is not MissileTurretState.DISABLED && _currentReloadTime <= 0.0f;
+    }
+
+    public bool IsExtremelyHazardous()
+    {
+        return _state is MissileTurretState.CHARGING or MissileTurretState.FIRING;
+    }
+
+    public IndoorMapHazardType GetMapHazardType()
+    {
+        return Plugin.MissileTurretMapType;
+    }
 
     private void Awake()
     {

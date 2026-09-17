@@ -14,7 +14,7 @@ namespace MissileTurret
     [BepInDependency(LethalLib.Plugin.ModGUID)] 
     public class Plugin : BaseUnityPlugin
     {    
-        public static SpawnableMapObject MissileTurretMapObj;
+        public static IndoorMapHazardType MissileTurretMapType;
         public static GameObject MissileTurretPrefab;
         public static GameObject MissilePrefab;
 
@@ -86,14 +86,18 @@ namespace MissileTurret
                 new Keyframe(1, MaxTurrets, 61, 61, 0.015f * MaxTurrets, 0));
             }   // Old spawn curve takes over elsewise
 
-            MissileTurretMapObj = new SpawnableMapObject
+            SpawnableMapObject missileTurretMapObj = new()
             {
                 prefabToSpawn = MissileTurretPrefab,
                 spawnFacingAwayFromWall = true,
                 numberToSpawn = curve
             };
 
-            MapObjects.RegisterMapObject(MissileTurretMapObj, Levels.LevelTypes.All, static _ => curve);
+            MapObjects.RegisterMapObject(missileTurretMapObj, Levels.LevelTypes.All, static _ => curve);
+            MapObjects.RegisteredMapObject registeredMapObject = MapObjects.mapObjects.Find(static x => x.indoorMapHazardType != null
+                && x.indoorMapHazardType.prefabToSpawn == MissileTurretPrefab);
+            if (registeredMapObject != null)
+                MissileTurretMapType = registeredMapObject.indoorMapHazardType;
 
             Logger.LogInfo("Missile Turret Loaded!!!");
 
