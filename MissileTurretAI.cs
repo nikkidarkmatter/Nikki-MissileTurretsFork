@@ -28,7 +28,7 @@ public class MissileTurretAI : NetworkBehaviour
     private MissileTurretState _lastState;
 
     [CanBeNull] private PlayerControllerB _targetPlayer;
-    private RaycastHit _lastHit;
+    private RaycastHit _hit;
 
     private float _currentReloadTime;
     public static float ReloadTimeSeconds;
@@ -70,22 +70,15 @@ public class MissileTurretAI : NetworkBehaviour
         //     ToggleLaserClientRpc(false);
         //     MissileTurret.TheLogger.LogInfo("The laser was toggled OFF IN THE BENINGING");
         // }
-        
         switch (_state)
         {
             case MissileTurretState.SEARCHING:
 
-                if (Physics.Raycast(rod.position + rod.up, rod.up, out RaycastHit hit, 30f, 1051400,
-                        QueryTriggerInteraction.Ignore) && hit.transform.CompareTag("Player"))
+                if (Physics.Raycast(rod.position + rod.up, rod.up, out _hit, 30.0f, 1051400,
+                        QueryTriggerInteraction.Ignore) && _hit.collider != null)
                 {
-                    if (hit.collider != _lastHit.collider)
-                    {
-                        _targetPlayer = null;
-                        _targetPlayer = hit.transform.GetComponent<PlayerControllerB>();
-                        _lastHit = hit;
-                    }
                     // This check prevents it from entering the CHARGING state if _targetPlayer is null, preventing the CHARGING -> SEARCHING loop
-                    if (_targetPlayer != null)
+                    if (_targetPlayer != null || _hit.collider.TryGetComponent(out _targetPlayer))
                     {
                         stateToChangeTo = MissileTurretState.CHARGING;
                     }
@@ -121,13 +114,12 @@ public class MissileTurretAI : NetworkBehaviour
 
                 }
 
-                if (_currentChargeTime <= 0)
+                if (_currentChargeTime <= 0 && _targetPlayer != null)
                 {
                     _currentChargeTime = ChargeTimeSeconds;
                     if ((!Physics.Raycast(rod.position + rod.up, _targetPlayer.transform.position - rod.position,
-                        out hit, 30, 1051400, QueryTriggerInteraction.Ignore)
-                            ||
-                        !hit.transform.CompareTag("Player")))
+                        out _hit, 30.0f, 1051400, QueryTriggerInteraction.Ignore)
+                            || _hit.collider == null || !_hit.collider.TryGetComponent(out _targetPlayer)))
                     {
                         stateToChangeTo = MissileTurretState.SEARCHING;
                     }
