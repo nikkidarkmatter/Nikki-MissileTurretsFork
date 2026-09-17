@@ -10,7 +10,7 @@ using NetworkPrefabs = LethalLib.Modules.NetworkPrefabs;
 
 namespace MissileTurret
 {
-    [BepInPlugin("Finnerex.MissileTurret", "MissileTurret", "1.3.9")]
+    [BepInPlugin("Finnerex.MissileTurret", "MissileTurret", "1.4.0")]
     [BepInDependency(LethalLib.Plugin.ModGUID)] 
     public class Plugin : BaseUnityPlugin
     {    
