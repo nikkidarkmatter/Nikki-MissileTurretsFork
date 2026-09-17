@@ -173,6 +173,8 @@ namespace MissileTurret
 
         private void Configure()
         {
+            // Disable saving config after a call to 'Bind()' is made.
+            Config.SaveOnConfigSet = false;
             
             MaxTurrets = Config.Bind<int>(new ConfigDefinition("Spawn Options", "Max Turrets"), 6,
                 new ConfigDescription("Maximum number of turrets that can be spawned")).Value;
@@ -209,8 +211,12 @@ namespace MissileTurret
                 new ConfigDefinition("Missile Turret Options", "Charge Time"), 0.5f,
                 new ConfigDescription("The time it takes for the turret to shoot at a target in seconds")).Value;
 
+            // Remove old config settings.
+            Config.OrphanedEntries.Clear();
+
+            // Re-enable saving and save config.
+            Config.SaveOnConfigSet = true;
+            Config.Save();
         }
-        
-        
     }
 }
