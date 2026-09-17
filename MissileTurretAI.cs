@@ -56,7 +56,6 @@ public class MissileTurretAI : NetworkBehaviour
         }
 
         laser.SetActive(false);
-        ToggleLaserClientRpc(false);
     }
 
     private void Update()
@@ -89,18 +88,18 @@ public class MissileTurretAI : NetworkBehaviour
                     stateToChangeTo = MissileTurretState.SEARCHING;
                 }
 
-                if (IsServer)
+                float yaw = rod.localEulerAngles.z;
+
+                if ((yaw > RotationRange && yaw <= 180.0f && _currentRotationSpeed > 0.0f) ||
+                    (yaw < 360.0f - RotationRange && yaw > 180.0f && _currentRotationSpeed < 0.0f))
                 {
-                    rod.Rotate(Vector3.forward, _currentRotationSpeed * Time.deltaTime);
+                    if (IsServer)
+                        SetSpeedClientRpc(-_currentRotationSpeed);
 
-                    float yaw = rod.localEulerAngles.z;
-
-                    if ((yaw > RotationRange && yaw <= 180 && _currentRotationSpeed > 0) ||
-                        (yaw < 360 - RotationRange && yaw > 180 && _currentRotationSpeed < 0))
-                        _currentRotationSpeed = -_currentRotationSpeed;
-
-                    SetYawClientRpc(yaw);
+                    break;
                 }
+
+                rod.Rotate(Vector3.forward, _currentRotationSpeed * Time.deltaTime);
 
                 break;
 
@@ -229,27 +228,21 @@ public class MissileTurretAI : NetworkBehaviour
 
     public void DisableTurret(PlayerControllerB pc)
     {
-        if (pc == null)
-            return;
-
-        _lastState = _state;
-        _state = MissileTurretState.DISABLED;
-        SetStateClientRpc(_state, _lastState);
+        if (pc != null && pc.IsOwner)
+            SetStateClientRpc(MissileTurretState.DISABLED, _state);
     }
 
-    [ClientRpc]
+    [ClientRpc(RequireOwnership = false)] // Allow clients to switch state (and allow deactivating).
     private void SetStateClientRpc(MissileTurretState state, MissileTurretState lastState)
     {
         _state = state;
         _lastState = lastState;
     }
 
-    [ClientRpc]
-    private void SetYawClientRpc(float yaw)
+    [ClientRpc(DeferLocal = true)] // Waiting for a frame on the host to simulate client latency.
+    private void SetSpeedClientRpc(float rotationSpeed)
     {
-        Vector3 angles = rod.localEulerAngles;
-        angles.z = yaw;
-        rod.localEulerAngles = angles;
+        _currentRotationSpeed = rotationSpeed;
     }
 
     [ClientRpc]
