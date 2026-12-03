@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0
+
+- Implemented IIndoorMapHazard interface for MissileTurretAI
+- Fixed clients not being able to disable missile turrets
+- Replaced Rpc call being done every frame to sync turret rotation with a more sensible approach
+- Did some code cleanup and other small performance improvements
+
+## 1.3.11
+
+- Added OpenXR support for VR players
+
 ## 1.3.10
 
 - Added a null check to the patch in case of gullible mods putting null prefabs where they shouldn't be

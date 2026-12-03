@@ -7,13 +7,13 @@ public class MissileAI : NetworkBehaviour
 {
     public Transform player; // this jawng is null on client? but this shouldn't exist on client so idk man
 
-    private float _speed = 0f;
+    private float _speed = 0.0f;
 
     private float _currentLaunchTime;
     private readonly float launchTimeSeconds = 0.4f;
 
     private float _aliveTimeSeconds;
-    
+
     private Rigidbody _rigidbody;
 
     public static float MaxTurnSpeed;
@@ -23,7 +23,7 @@ public class MissileAI : NetworkBehaviour
     public static float KillRange;
     public static float DamageRange;
 
-    private float _isClientMult = 1f;
+    private float _isClientMult = 1.0f;
 
     private void Awake()
     {
@@ -33,18 +33,18 @@ public class MissileAI : NetworkBehaviour
 
     private void Update()
     {
-        if (!base.IsServer)
+        if (!IsServer)
             return;
 
         _aliveTimeSeconds += Time.deltaTime;
 
-        if (_currentLaunchTime > 0)
+        if (_currentLaunchTime > 0.0f)
         {
             _currentLaunchTime -= Time.deltaTime;
             _speed += Acceleration * Time.deltaTime;
         }
 
-        _speed = Mathf.Clamp(_speed, 0f, MaxSpeed);
+        _speed = Mathf.Clamp(_speed, 0.0f, MaxSpeed);
 
         Vector3 forward = transform.forward;
 
@@ -53,7 +53,7 @@ public class MissileAI : NetworkBehaviour
 
         if (player != null)
         {
-            Vector3 targetDir = (player.position + (Vector3.up/2) - transform.position).normalized;
+            Vector3 targetDir = (player.position + (Vector3.up / 2.0f) - transform.position).normalized;
 
             Quaternion targetRotation = Quaternion.LookRotation(targetDir);
 
@@ -66,7 +66,7 @@ public class MissileAI : NetworkBehaviour
             _rigidbody.MoveRotation(newRotation);
         }
 
-        if (_aliveTimeSeconds > 10f)
+        if (_aliveTimeSeconds > 10.0f)
             EndIt();
     }
 
@@ -78,25 +78,23 @@ public class MissileAI : NetworkBehaviour
     private void EndIt()
     {
         // only exists on the server anyway so this means nothing?
-        if (!base.IsServer) return;
+        if (!IsServer) return;
 
         ExplodeClientRpc(transform.position, KillRange, DamageRange);
 
-        var net = GetComponent<NetworkObject>();
-        
-        if (net is not null && net.IsSpawned)
-            net.Despawn();
-        
-        Destroy(gameObject);
+        if (TryGetComponent(out NetworkObject net) && net.IsSpawned)
+        {
+            net.Despawn(destroy: true);
+        }
     }
-    
+
     [ClientRpc]
     public void ExplodeClientRpc(Vector3 position, float killRange, float damageRange)
     {
-        if (!base.IsServer)
+        if (!IsServer)
         {
             _isClientMult = 1.5f;
-        } 
+        }
         // Slightly less forgiving for clients to account for lag
         Landmine.SpawnExplosion(position, true, (killRange * _isClientMult), damageRange);
     }
